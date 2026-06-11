@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: split
+      POSTGRES_PASSWORD: split
+      POSTGRES_DB: split
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U split"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  server:
+    build: ./server
+    environment:
+      DATABASE_URL: "postgresql+psycopg2://split:split@db:5432/split"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  client:
+    build: ./client
+    ports:
+      - "8082:80"
+    depends_on:
+      - server
+
+volumes:
+  pgdata:
